@@ -88,18 +88,32 @@
         font-size: 12px;
         color: #0f766e;
       }
+      .popup-only {
+        display: none;
+      }
+      body.is-popup .popup-only {
+        display: block;
+      }
+      body.is-popup fieldset.advanced {
+        display: none;
+      }
+      body.is-popup .advanced-row {
+        display: none !important;
+      }
     </style>
   </head>
   <body>
     <main>
       <h1>ChatGPT Project Organizer</h1>
+      
+      <label class="row" style="padding: 14px; background: color-mix(in srgb, CanvasText 6%, transparent); border: 1px solid color-mix(in srgb, CanvasText 16%, transparent); border-radius: 8px; font-weight: 650; font-size: 14px;">
+        <span>Enable Organizer</span>
+        <input id="enabled" type="checkbox" style="transform: scale(1.2);" />
+      </label>
+
       <fieldset>
         <legend>Automation</legend>
-        <label class="row">
-          <span>Enabled</span>
-          <input id="enabled" type="checkbox" />
-        </label>
-        <label class="row">
+        <label class="row advanced-row">
           <span>Dry run</span>
           <input id="dryRun" type="checkbox" />
         </label>
@@ -107,16 +121,16 @@
           <span>Auto-create missing projects</span>
           <input id="autoCreateProjects" type="checkbox" />
         </label>
-        <label class="row">
+        <label class="row advanced-row">
           <span>Auto-scroll sidebar before batch</span>
           <input id="autoScrollSidebar" type="checkbox" />
         </label>
-        <label class="row">
+        <label class="row advanced-row">
           <span>Debug logs</span>
           <input id="debug" type="checkbox" />
         </label>
       </fieldset>
-      <fieldset>
+      <fieldset class="advanced">
         <legend>Privacy</legend>
         <label class="row">
           <span>Use chat titles only for categorization</span>
@@ -126,7 +140,7 @@
           Title-only mode avoids reading message text for classification. It may reduce accuracy for vague titles.
         </p>
       </fieldset>
-      <fieldset>
+      <fieldset class="advanced">
         <legend>Thresholds</legend>
         <label class="row">
           <span>Auto move confidence</span>
@@ -141,14 +155,14 @@
           <input id="minMessages" type="number" min="1" max="50" step="1" />
         </label>
       </fieldset>
-      <fieldset>
+      <fieldset class="advanced">
         <legend>Rules JSON</legend>
         <label>
           <span>Project keyword rules</span>
           <textarea id="rules"></textarea>
         </label>
       </fieldset>
-      <fieldset>
+      <fieldset class="advanced">
         <legend>Local data</legend>
         <p class="note">
           By default, classification reads visible ChatGPT conversation text from the page and processes it locally. Title-only mode limits categorization input to chat titles.
@@ -160,6 +174,7 @@
       </fieldset>
       <div id="status"></div>
       <div class="actions">
+        <a href="#" id="openOptions" class="popup-only" style="margin-right: auto; align-self: center; font-size: 13px; color: #0f766e; text-decoration: none; font-weight: 500;">Advanced settings</a>
         <button id="reset" class="secondary" type="button">Reset</button>
         <button id="save" type="button">Save</button>
       </div>
