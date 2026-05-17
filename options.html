@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>ChatGPT Project Organizer</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      }
+      body {
+        margin: 0;
+        min-width: 360px;
+        background: Canvas;
+        color: CanvasText;
+      }
+      main {
+        display: grid;
+        gap: 18px;
+        padding: 20px;
+      }
+      h1 {
+        margin: 0;
+        font-size: 18px;
+      }
+      fieldset {
+        border: 1px solid color-mix(in srgb, CanvasText 16%, transparent);
+        border-radius: 8px;
+        padding: 14px;
+      }
+      legend {
+        padding: 0 6px;
+        font-weight: 650;
+      }
+      label {
+        display: grid;
+        gap: 6px;
+        margin: 10px 0;
+        font-size: 13px;
+      }
+      .row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+      }
+      input[type="number"] {
+        width: 84px;
+      }
+      textarea {
+        width: 100%;
+        min-height: 180px;
+        resize: vertical;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 12px;
+      }
+      button {
+        border: 0;
+        border-radius: 6px;
+        padding: 9px 12px;
+        background: #0f766e;
+        color: white;
+        font-weight: 650;
+        cursor: pointer;
+      }
+      button.secondary {
+        background: color-mix(in srgb, CanvasText 12%, transparent);
+        color: CanvasText;
+      }
+      button.danger {
+        background: #b91c1c;
+        color: white;
+      }
+      .note {
+        margin: 8px 0 0;
+        font-size: 12px;
+        line-height: 1.4;
+        color: color-mix(in srgb, CanvasText 72%, transparent);
+      }
+      .actions {
+        display: flex;
+        justify-content: flex-end;
+        gap: 10px;
+      }
+      #status {
+        min-height: 18px;
+        font-size: 12px;
+        color: #0f766e;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>ChatGPT Project Organizer</h1>
+      <fieldset>
+        <legend>Automation</legend>
+        <label class="row">
+          <span>Enabled</span>
+          <input id="enabled" type="checkbox" />
+        </label>
+        <label class="row">
+          <span>Dry run</span>
+          <input id="dryRun" type="checkbox" />
+        </label>
+        <label class="row">
+          <span>Auto-create missing projects</span>
+          <input id="autoCreateProjects" type="checkbox" />
+        </label>
+        <label class="row">
+          <span>Auto-scroll sidebar before batch</span>
+          <input id="autoScrollSidebar" type="checkbox" />
+        </label>
+        <label class="row">
+          <span>Debug logs</span>
+          <input id="debug" type="checkbox" />
+        </label>
+      </fieldset>
+      <fieldset>
+        <legend>Privacy</legend>
+        <label class="row">
+          <span>Use chat titles only for categorization</span>
+          <input id="titleOnlyClassification" type="checkbox" />
+        </label>
+        <p class="note">
+          Title-only mode avoids reading message text for classification. It may reduce accuracy for vague titles.
+        </p>
+      </fieldset>
+      <fieldset>
+        <legend>Thresholds</legend>
+        <label class="row">
+          <span>Auto move confidence</span>
+          <input id="autoMoveThreshold" type="number" min="0" max="1" step="0.01" />
+        </label>
+        <label class="row">
+          <span>Ask confidence</span>
+          <input id="approvalThreshold" type="number" min="0" max="1" step="0.01" />
+        </label>
+        <label class="row">
+          <span>Minimum messages</span>
+          <input id="minMessages" type="number" min="1" max="50" step="1" />
+        </label>
+      </fieldset>
+      <fieldset>
+        <legend>Rules JSON</legend>
+        <label>
+          <span>Project keyword rules</span>
+          <textarea id="rules"></textarea>
+        </label>
+      </fieldset>
+      <fieldset>
+        <legend>Local data</legend>
+        <p class="note">
+          By default, classification reads visible ChatGPT conversation text from the page and processes it locally. Title-only mode limits categorization input to chat titles.
+        </p>
+        <p class="note">
+          No chat content is sent to a server by this extension. Chrome local storage keeps organizer settings, decisions, ignored chat IDs, aliases, learned keyword boosts, remembered project names, panel position, and the last review session summary.
+        </p>
+        <button id="clearData" class="danger" type="button">Clear local data</button>
+      </fieldset>
+      <div id="status"></div>
+      <div class="actions">
+        <button id="reset" class="secondary" type="button">Reset</button>
+        <button id="save" type="button">Save</button>
+      </div>
+    </main>
+    <script type="module" src="dist/settings.js"></script>
+  </body>
+</html>
