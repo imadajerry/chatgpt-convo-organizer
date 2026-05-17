@@ -1,0 +1,16 @@
+{
+  "name": "chatgpt-project-organizer",
+  "version": "0.2.3",
+  "private": true,
+  "description": "Chrome MV3 extension that organizes ChatGPT conversations into native Projects.",
+  "type": "module",
+  "scripts": {
+    "build": "tsc -p tsconfig.json --noEmit && esbuild src/content-script.ts src/service-worker.ts src/settings.ts --bundle --format=esm --target=es2022 --outdir=dist",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.326",
+    "esbuild": "^0.25.5",
+    "typescript": "^5.9.3"
+  }
+}

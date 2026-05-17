@@ -1,0 +1,11 @@
+node_modules/
+markdowns/
+dist/
+
+*.pem
+
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+.env
