@@ -1,11 +1,157 @@
 import type { OrganizerSettings } from "./types";
 
 export const DEFAULT_RULES = {
-  "Shopify Dev": ["shopify", "liquid", "theme", "variant"],
-  "Accessibility AI": ["wcag", "accessibility", "screen reader", "aria", "hackathon"],
-  Basketball: ["basketball", "dribble", "defense", "mid-range", "shot"],
-  Writing: ["lyrics", "song", "writing", "story"]
-};
+  "Java Development": [
+    "java",
+    "jsp",
+    "servlet",
+    "spring",
+    "hibernate",
+    "jdbc",
+    "maven",
+    "oop"
+  ],
+  "Machine Learning": [
+    "machine learning",
+    "ml",
+    "tensorflow",
+    "scikit-learn",
+    "neural network",
+    "classification",
+    "regression",
+    "dataset"
+  ],
+  "Data Science": [
+    "pandas",
+    "numpy",
+    "matplotlib",
+    "data analysis",
+    "visualization",
+    "statistics",
+    "jupyter",
+    "python"
+  ],
+  "Web Development": [
+    "html",
+    "css",
+    "javascript",
+    "react",
+    "node",
+    "frontend",
+    "backend",
+    "api"
+  ],
+  "Mobile Development": [
+    "android",
+    "kotlin",
+    "swift",
+    "flutter",
+    "react native",
+    "ios",
+    "mobile app",
+    "apk"
+  ],
+  "DevOps": [
+    "docker",
+    "kubernetes",
+    "ci/cd",
+    "jenkins",
+    "terraform",
+    "aws",
+    "deployment",
+    "linux"
+  ],
+  "Cybersecurity": [
+    "security",
+    "penetration testing",
+    "xss",
+    "sql injection",
+    "encryption",
+    "firewall",
+    "malware",
+    "authentication"
+  ],
+  "Cloud Computing": [
+    "aws",
+    "azure",
+    "gcp",
+    "cloud",
+    "serverless",
+    "lambda",
+    "virtual machine",
+    "storage"
+  ],
+  "Database Management": [
+    "mysql",
+    "postgresql",
+    "mongodb",
+    "sql",
+    "database",
+    "query",
+    "normalization",
+    "indexing"
+  ],
+  "Power BI": [
+    "power bi",
+    "dax",
+    "dashboard",
+    "visualization",
+    "report",
+    "power query",
+    "m language",
+    "analytics"
+  ],
+  "Research Methodology": [
+    "research",
+    "hypothesis",
+    "literature review",
+    "sampling",
+    "questionnaire",
+    "thesis",
+    "citation",
+    "methodology"
+  ],
+  "Software Testing": [
+    "testing",
+    "stqa",
+    "unit test",
+    "integration test",
+    "selenium",
+    "bug",
+    "qa",
+    "test case"
+  ],
+  "Optimization Techniques": [
+    "linear programming",
+    "simplex",
+    "transportation problem",
+    "modi",
+    "optimization",
+    "nwcm",
+    "vam",
+    "lcm"
+  ],
+  "Creative Writing": [
+    "poem",
+    "story",
+    "novel",
+    "lyrics",
+    "screenplay",
+    "character",
+    "dialogue",
+    "fiction"
+  ],
+  "Exam Preparation": [
+    "notes",
+    "important questions",
+    "mcq",
+    "revision",
+    "exam",
+    "syllabus",
+    "assignment",
+    "viva"
+  ]
+}
 
 export const DEFAULT_SETTINGS: OrganizerSettings = {
   enabled: true,
