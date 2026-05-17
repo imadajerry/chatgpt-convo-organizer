@@ -62,17 +62,26 @@ export function discoverProjects(force = false): ProjectInfo[] {
     return cachedProjects;
   }
 
-  const links = [...document.querySelectorAll<HTMLElement>("nav a, aside a, [role='treeitem'], [role='listitem'] a")];
+  const links = [...document.querySelectorAll<HTMLAnchorElement>("nav a, aside a")];
   const projects = new Map<string, ProjectInfo>();
 
   for (const link of links) {
-    const text = link.innerText.trim();
+    const textNode = link.querySelector(".truncate") as HTMLElement;
+    const text = (textNode?.innerText || link.innerText).trim();
+    
     if (!text || text.length > 80) {
       continue;
     }
-    const href = link instanceof HTMLAnchorElement ? link.href : "";
-    const context = normalizeText(`${href} ${link.parentElement?.innerText ?? ""} ${link.closest("section")?.textContent ?? ""}`);
-    const looksLikeProject = context.includes("/g/") || PROJECT_SECTION_HINTS.some((hint) => context.includes(hint));
+
+    const href = link.href || "";
+    const isProjectUrl = href.includes("/g/") && href.endsWith("/project");
+    const hasProjectIcon = link.querySelector("[data-testid='project-folder-icon']") !== null;
+    
+    // Fallback: look for generic project section hints in the parent container
+    const context = normalizeText(`${link.parentElement?.innerText ?? ""} ${link.closest("section")?.textContent ?? ""}`);
+    const inProjectSection = PROJECT_SECTION_HINTS.some((hint) => context.includes(hint));
+    const looksLikeProject = isProjectUrl || hasProjectIcon || (inProjectSection && href.includes("/g/"));
+
     if (looksLikeProject) {
       projects.set(normalizeText(text), { name: text, elementText: text });
     }

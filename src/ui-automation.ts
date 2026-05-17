@@ -1,4 +1,4 @@
-import { clickElement, findClickableByText, normalizeText, setNativeValue, waitFor } from "./dom-utils";
+import { clickElement, findClickableByText, findClickableInContainer, isSubmenuTrigger, normalizeText, openRadixSubmenu, setNativeValue, waitFor, hoverElement, keyboardSelectElement } from "./dom-utils";
 import { findExistingProject, discoverProjects } from "./project-manager";
 import { logger } from "./logger";
 
@@ -7,35 +7,84 @@ export interface AutomationOptions {
   autoCreateProjects: boolean;
 }
 
-async function selectMenuItem(labels: string[], timeoutMs = 4500): Promise<boolean> {
-  const item = await waitFor(() => findClickableByText(labels), timeoutMs);
+async function selectMenuItem(labels: string[], timeoutMs = 4500, inMenu = false): Promise<HTMLElement | null> {
+  const item = await waitFor(() => findClickableByText(labels, inMenu), timeoutMs);
   if (!item) {
+    return null;
+  }
+
+  if (isSubmenuTrigger(item)) {
+    // Use the multi-strategy submenu opener that tries React props,
+    // hover, keyboard, and click approaches in sequence.
+    const opened = await openRadixSubmenu(item);
+    if (!opened) {
+      logger.warn("All submenu-open strategies failed for:", item.textContent?.trim());
+    }
+  } else {
+    keyboardSelectElement(item);
+  }
+  return item;
+}
+async function openCurrentConversationMenu(): Promise<boolean> {
+  // Step 1: Get the conversation ID from the current URL.
+  const conversationId = location.pathname.match(/\/c\/([^/?#]+)/)?.[1];
+
+  if (conversationId) {
+    // ChatGPT puts `data-conversation-options-trigger="{id}"` on the "⋯" button.
+    // This is the most precise selector — it targets exactly the right button.
+    const optionsButton = document.querySelector<HTMLElement>(
+      `button[data-conversation-options-trigger="${conversationId}"]`
+    );
+    if (optionsButton) {
+      clickElement(optionsButton);
+      return true;
+    }
+  }
+
+  // Step 2: Fallback — find the conversation link with `data-active` attribute
+  // (this is how ChatGPT marks the currently viewed conversation in the sidebar).
+  const activeLink =
+    document.querySelector<HTMLElement>("nav a[data-active], aside a[data-active]") ??
+    (conversationId
+      ? [...document.querySelectorAll<HTMLAnchorElement>("nav a[href*='/c/'], aside a[href*='/c/']")]
+          .find((link) => link.href.includes(`/c/${conversationId}`)) ?? null
+      : null) ??
+    document.querySelector<HTMLElement>("nav a[aria-current='page'], aside a[aria-current='page']");
+
+  if (!activeLink) {
+    logger.warn("Could not locate the active conversation link in the sidebar");
     return false;
   }
-  clickElement(item);
-  return true;
-}
 
-async function openCurrentConversationMenu(): Promise<boolean> {
-  const activeLink = document.querySelector<HTMLElement>("nav a[aria-current='page'], aside a[aria-current='page']");
-  const row = activeLink?.closest<HTMLElement>("li, [role='listitem'], div");
-  const buttons = row ? [...row.querySelectorAll<HTMLElement>("button, [role='button']")] : [];
-  const menuButton = buttons.find((button) => {
-    const label = normalizeText(button.getAttribute("aria-label") ?? button.innerText);
-    return label.includes("option") || label.includes("menu") || label.includes("more") || button.innerText.trim() === "";
-  });
-
-  if (menuButton) {
-    clickElement(menuButton);
-    return true;
+  // Look for the options button inside the same <li> as the active link.
+  const row = activeLink.closest<HTMLElement>("li");
+  if (row) {
+    const optionsButton = row.querySelector<HTMLElement>(
+      "button[data-conversation-options-trigger], button[data-trailing-button]"
+    );
+    if (optionsButton) {
+      clickElement(optionsButton);
+      return true;
+    }
   }
 
-  activeLink?.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
-  const fallback = await waitFor(() => findClickableByText(["more", "options"]), 2000);
-  if (fallback) {
-    clickElement(fallback);
-    return true;
+  // Step 3: Hover to reveal hidden "⋯" buttons, then re-check.
+  activeLink.dispatchEvent(new PointerEvent("pointerenter", { bubbles: true, pointerType: "mouse" }));
+  activeLink.dispatchEvent(new MouseEvent("mouseenter", { bubbles: true }));
+  activeLink.dispatchEvent(new MouseEvent("mouseover", { bubbles: true }));
+  await new Promise((resolve) => window.setTimeout(resolve, 400));
+
+  if (row) {
+    const revealedButton = row.querySelector<HTMLElement>(
+      "button[data-conversation-options-trigger], button[data-trailing-button]"
+    );
+    if (revealedButton) {
+      clickElement(revealedButton);
+      return true;
+    }
   }
+
+  logger.warn("Could not open current conversation menu");
   return false;
 }
 
@@ -98,20 +147,55 @@ export async function moveConversationToProject(projectName: string, options: Au
     return false;
   }
 
-  const moveItemSelected = await selectMenuItem(["move to project", "move"]);
-  if (!moveItemSelected) {
+  await new Promise((resolve) => window.setTimeout(resolve, 600));
+
+  const moveItem = await selectMenuItem(
+    ["move to project", "add to project", "move to", "move"],
+    6000,
+    true
+  );
+  if (!moveItem) {
     logger.warn("Could not find Move to Project menu item");
     return false;
   }
 
-  const projectOption = await waitFor(() => findClickableByText([projectName]), 5000);
+  // openRadixSubmenu (called inside selectMenuItem) already tried multiple
+  // strategies and verified the submenu appeared. Just a brief settle.
+  await new Promise((resolve) => window.setTimeout(resolve, 150));
+
+  // Look for the submenu container that opened as a result of hovering
+  const submenuContainer = await waitFor(() => {
+    // The submenu is a separate [role="menu"] that is NOT the original dropdown.
+    // It's controlled by the trigger via aria-controls.
+    const controlledId = moveItem.getAttribute("aria-controls");
+    if (controlledId) {
+      const controlled = document.getElementById(controlledId) as HTMLElement | null;
+      if (controlled) {
+        return controlled;
+      }
+    }
+    // Fallback: find the most recently rendered radix menu content
+    const allMenus = [...document.querySelectorAll<HTMLElement>("[data-radix-menu-content][role='menu']")];
+    // The submenu is usually the last one rendered in the DOM
+    return allMenus.length > 1 ? allMenus[allMenus.length - 1]! : null;
+  }, 5000);
+
+  if (!submenuContainer) {
+    logger.warn("Submenu did not appear after hovering Move to Project");
+    return false;
+  }
+
+  const projectOption = await waitFor(
+    () => findClickableInContainer(submenuContainer, [projectName]),
+    7000
+  );
   if (!projectOption) {
     logger.warn(`Could not find target project option: ${projectName}`);
     return false;
   }
 
   clickElement(projectOption);
-  const confirm = await waitFor(() => findClickableByText(["move", "confirm", "done"]), 1500);
+  const confirm = await waitFor(() => findClickableByText(["move", "confirm", "done"], true), 1500);
   if (confirm) {
     clickElement(confirm);
   }
