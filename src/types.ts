@@ -71,6 +71,10 @@ export interface BatchResult {
   outcome: string;
   projectName?: string;
   confidence?: number;
+  /** Why the chat was sorted this way (matched keywords). */
+  reason?: string;
+  /** True when nothing was really moved (dry run), so the UI says "would move". */
+  dryRun?: boolean;
 }
 
 export interface ReviewMoveCandidate {

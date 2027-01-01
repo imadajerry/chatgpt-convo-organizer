@@ -271,7 +271,9 @@ async function processCurrentConversation(options: { force?: boolean; source: "a
         title: conversation.title,
         outcome: moved ? "moved" : "failed",
         projectName: result.projectName,
-        confidence: result.confidence
+        confidence: result.confidence,
+        reason: result.reason,
+        dryRun: settings.dryRun
       };
     }
 
@@ -301,7 +303,9 @@ async function processCurrentConversation(options: { force?: boolean; source: "a
           title: conversation.title,
           outcome: moved ? "approved" : "failed",
           projectName: choice.projectName,
-          confidence: result.confidence
+          confidence: result.confidence,
+          reason: result.reason,
+          dryRun: settings.dryRun
         };
       }
     }
@@ -416,7 +420,11 @@ async function runBatch(ui: ReturnType<typeof mountBatchUi>): Promise<void> {
     stopBatchRequested = false;
     ui.setRunning(false);
     ui.setReviewEnabled(reports.length > 0);
-    ui.setStatus(stopped ? "Stopped" : "Batch complete", stats);
+    const wouldMove = reports.filter((r) => r.dryRun && (r.outcome === "moved" || r.outcome === "approved")).length;
+    const dryRunNote = settings.dryRun && wouldMove > 0
+      ? ` Dry run: ${wouldMove} chat${wouldMove === 1 ? "" : "s"} would move. Turn off Dry run in options to apply.`
+      : "";
+    ui.setStatus(`${stopped ? "Stopped" : "Batch complete"}${dryRunNote}`, stats);
   }
 }
 

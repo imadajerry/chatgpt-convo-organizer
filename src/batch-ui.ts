@@ -262,13 +262,27 @@ export function mountBatchUi(options: BatchUiOptions = {}): BatchUi {
 
       const detail = document.createElement("div");
       detail.style.opacity = "0.78";
+      const outcomeLabel = result.dryRun && (result.outcome === "moved" || result.outcome === "approved")
+        ? "would move"
+        : result.outcome;
       detail.textContent = [
-        result.outcome,
+        outcomeLabel,
         result.projectName ? `-> ${result.projectName}` : "",
         typeof result.confidence === "number" ? `${Math.round(result.confidence * 100)}%` : ""
       ].filter(Boolean).join(" ");
 
       row.append(heading, detail);
+      if (result.reason) {
+        const why = document.createElement("div");
+        why.textContent = result.reason;
+        why.title = result.reason;
+        why.style.opacity = "0.6";
+        why.style.fontSize = "11px";
+        why.style.whiteSpace = "nowrap";
+        why.style.overflow = "hidden";
+        why.style.textOverflow = "ellipsis";
+        row.append(why);
+      }
       results.prepend(row);
 
       while (results.children.length > 12) {
