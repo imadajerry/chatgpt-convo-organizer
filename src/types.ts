@@ -7,6 +7,8 @@ export interface OrganizerSettings {
   titleOnlyClassification: boolean;
   autoScrollSidebar: boolean;
   autoCreateProjects: boolean;
+  /** Try ChatGPT's own move request first; fall back to clicking menus. */
+  useDirectMove: boolean;
   autoMoveThreshold: number;
   approvalThreshold: number;
   minMessages: number;
@@ -40,6 +42,8 @@ export interface ClassificationResult extends ClassificationCandidate {
 
 export interface ProjectInfo {
   name: string;
+  /** `g-p-…` id parsed from the sidebar link, when available. */
+  id?: string;
   elementText: string;
 }
 

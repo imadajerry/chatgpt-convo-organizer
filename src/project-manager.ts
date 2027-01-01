@@ -1,3 +1,4 @@
+import { extractProjectId } from "./direct-move";
 import { normalizeText } from "./dom-utils";
 import type { ProjectInfo } from "./types";
 
@@ -83,7 +84,8 @@ export function discoverProjects(force = false): ProjectInfo[] {
     const looksLikeProject = isProjectUrl || hasProjectIcon || (inProjectSection && href.includes("/g/"));
 
     if (looksLikeProject) {
-      projects.set(normalizeText(text), { name: text, elementText: text });
+      const id = extractProjectId(href);
+      projects.set(normalizeText(text), id ? { name: text, elementText: text, id } : { name: text, elementText: text });
     }
   }
 

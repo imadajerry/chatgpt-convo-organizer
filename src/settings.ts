@@ -5,6 +5,7 @@ const controls = {
   enabled: document.querySelector<HTMLInputElement>("#enabled")!,
   dryRun: document.querySelector<HTMLInputElement>("#dryRun")!,
   autoCreateProjects: document.querySelector<HTMLInputElement>("#autoCreateProjects")!,
+  useDirectMove: document.querySelector<HTMLInputElement>("#useDirectMove")!,
   autoScrollSidebar: document.querySelector<HTMLInputElement>("#autoScrollSidebar")!,
   titleOnlyClassification: document.querySelector<HTMLInputElement>("#titleOnlyClassification")!,
   debug: document.querySelector<HTMLInputElement>("#debug")!,
@@ -22,6 +23,7 @@ function render(settings: OrganizerSettings): void {
   controls.enabled.checked = settings.enabled;
   controls.dryRun.checked = settings.dryRun;
   controls.autoCreateProjects.checked = settings.autoCreateProjects;
+  controls.useDirectMove.checked = settings.useDirectMove;
   controls.autoScrollSidebar.checked = settings.autoScrollSidebar;
   controls.titleOnlyClassification.checked = settings.titleOnlyClassification;
   controls.debug.checked = settings.debug;
@@ -38,6 +40,7 @@ function readSettings(previous: OrganizerSettings): OrganizerSettings {
     enabled: controls.enabled.checked,
     dryRun: controls.dryRun.checked,
     autoCreateProjects: controls.autoCreateProjects.checked,
+    useDirectMove: controls.useDirectMove.checked,
     autoScrollSidebar: controls.autoScrollSidebar.checked,
     titleOnlyClassification: controls.titleOnlyClassification.checked,
     debug: controls.debug.checked,
