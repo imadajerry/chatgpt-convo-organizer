@@ -8,6 +8,23 @@ export function visible(element: Element): boolean {
   return rect.width > 0 && rect.height > 0 && style.visibility !== "hidden" && style.display !== "none";
 }
 
+
+/**
+ * Pick the best element for a label. `includes` matching also matches every
+ * ancestor (e.g. the whole menu container contains the text "Move to project"),
+ * so prefer exact matches, then real menu items, then the smallest element.
+ */
+function pickBestMatch(matches: HTMLElement[], normalizedLabels: string[]): HTMLElement | null {
+  const textOf = (el: HTMLElement) => normalizeText(el.textContent || el.getAttribute("aria-label") || "");
+  const score = (el: HTMLElement) => {
+    const text = textOf(el);
+    const exact = normalizedLabels.includes(text) ? 0 : 1000000;
+    const role = el.matches("[role='menuitem'], [role='menuitemradio'], [role='option'], button, a") ? 0 : 100000;
+    return exact + role + text.length;
+  };
+  return matches.length ? matches.reduce((best, el) => (score(el) < score(best) ? el : best)) : null;
+}
+
 export function findClickableByText(labels: string[], inMenu = false): HTMLElement | null {
   const normalizedLabels = labels.map(normalizeText);
   
@@ -23,7 +40,7 @@ export function findClickableByText(labels: string[], inMenu = false): HTMLEleme
 
   const sidebars = [...document.querySelectorAll<HTMLElement>("nav, aside")];
 
-  const found = candidates.find((element) => {
+  const found = pickBestMatch(candidates.filter((element) => {
     if (!visible(element)) {
       return false;
     }
@@ -36,7 +53,7 @@ export function findClickableByText(labels: string[], inMenu = false): HTMLEleme
 
     const text = normalizeText(element.textContent || element.getAttribute("aria-label") || "");
     return normalizedLabels.some((label) => text === label || text.includes(label));
-  });
+  }), normalizedLabels);
 
   if (found) {
     // If we matched an inner span/div, return its interactive container if possible.
@@ -167,13 +184,13 @@ export function findClickableInContainer(container: HTMLElement, labels: string[
     )
   ];
 
-  const found = candidates.find((element) => {
+  const found = pickBestMatch(candidates.filter((element) => {
     if (!visible(element)) {
       return false;
     }
     const text = normalizeText(element.textContent || element.getAttribute("aria-label") || "");
     return normalizedLabels.some((label) => text === label || text.includes(label));
-  });
+  }), normalizedLabels);
 
   if (found) {
     const interactiveContainer = found.closest<HTMLElement>("[role='menuitem'], [role='option'], button, a");
