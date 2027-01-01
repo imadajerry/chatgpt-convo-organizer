@@ -374,6 +374,9 @@ async function runBatch(ui: ReturnType<typeof mountBatchUi>): Promise<void> {
   stopBatchRequested = false;
   const reports: ProcessReport[] = [];
   let stopped = false;
+  let stopReason = "";
+  let consecutiveFailures = 0;
+  const MAX_CONSECUTIVE_FAILURES = 3;
   ui.setRunning(true);
   ui.clearResults();
   ui.setStatus("Starting batch", stats);
@@ -387,9 +390,22 @@ async function runBatch(ui: ReturnType<typeof mountBatchUi>): Promise<void> {
       }
 
       ui.setStatus(`Opening ${conversationLink.title}`, stats);
+      // Resilience: after several failures in a row ChatGPT is probably
+      // rate-limiting us or the UI changed, so stop instead of hammering it.
+      if (consecutiveFailures >= MAX_CONSECUTIVE_FAILURES) {
+        stopReason = `Stopped after ${MAX_CONSECUTIVE_FAILURES} failures in a row. Try again later.`;
+        stopped = true;
+        break;
+      }
+      if (consecutiveFailures > 0) {
+        // Back off: 2s, 4s, 8s…
+        await new Promise((resolve) => window.setTimeout(resolve, Math.min(10000, 1000 * 2 ** consecutiveFailures)));
+      }
+
       const navigated = await navigateToConversation(conversationLink);
       if (!navigated) {
         updateStats(stats, "failed");
+        consecutiveFailures += 1;
         ui.setStatus(`Could not open ${conversationLink.title}`, stats);
         continue;
       }
@@ -397,6 +413,7 @@ async function runBatch(ui: ReturnType<typeof mountBatchUi>): Promise<void> {
       const ready = await waitForReadyConversation(conversationLink.id);
       if (!ready) {
         updateStats(stats, "not-ready");
+        consecutiveFailures += 1;
         ui.setStatus(`Chat was not ready: ${conversationLink.title}`, stats);
         continue;
       }
@@ -404,6 +421,7 @@ async function runBatch(ui: ReturnType<typeof mountBatchUi>): Promise<void> {
       ui.setStatus(`Classifying ${ready.title}`, stats);
       const report = await processCurrentConversation({ source: "batch" });
       reports.push(report);
+      consecutiveFailures = report.outcome === "failed" ? consecutiveFailures + 1 : 0;
       updateStats(stats, report.outcome);
       ui.addResult(report);
       ui.setStatus(`Last result: ${report.outcome}`, stats);
@@ -425,7 +443,7 @@ async function runBatch(ui: ReturnType<typeof mountBatchUi>): Promise<void> {
     const dryRunNote = settings.dryRun && wouldMove > 0
       ? ` Dry run: ${wouldMove} chat${wouldMove === 1 ? "" : "s"} would move. Turn off Dry run in options to apply.`
       : "";
-    ui.setStatus(`${stopped ? "Stopped" : "Batch complete"}${dryRunNote}`, stats);
+    ui.setStatus(`${stopReason || (stopped ? "Stopped" : "Batch complete")}${dryRunNote}`, stats);
   }
 }
 
