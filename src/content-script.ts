@@ -189,7 +189,8 @@ async function maybeMove(
   const finalProjectName = project?.name ?? projectName;
   const moved = await moveConversationToProject(finalProjectName, {
     dryRun: settings.dryRun,
-    autoCreateProjects: settings.autoCreateProjects
+    autoCreateProjects: settings.autoCreateProjects,
+    useDirectMove: settings.useDirectMove
   });
 
   if (moved) {
@@ -498,7 +499,8 @@ async function rejectReviewCandidate(candidate: ReviewMoveCandidate): Promise<st
 async function approveProjectSuggestion(suggestion: ReviewNewProjectSuggestion): Promise<string> {
   const created = await createProject(suggestion.name, {
     dryRun: settings.dryRun,
-    autoCreateProjects: settings.autoCreateProjects
+    autoCreateProjects: settings.autoCreateProjects,
+    useDirectMove: settings.useDirectMove
   });
   if (!created) {
     throw new Error("Could not create the project from the ChatGPT UI.");

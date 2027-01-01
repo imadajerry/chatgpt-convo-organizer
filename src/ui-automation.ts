@@ -2,10 +2,17 @@ import { clickElement, findClickableByText, findClickableInContainer, isSubmenuT
 import { findExistingProject, discoverProjects } from "./project-manager";
 import { logger } from "./logger";
 import { showToast } from "./toast";
+import { conversationIdFromPath, moveConversationDirect } from "./direct-move";
+
+// After ChatGPT answers 429 we stop sending requests for a while.
+let rateLimitedUntil = 0;
+// After a non-429 rejection (e.g. 403) stop trying the direct request this page load.
+let directUnavailable = false;
 
 export interface AutomationOptions {
   dryRun: boolean;
   autoCreateProjects: boolean;
+  useDirectMove?: boolean;
 }
 
 async function selectMenuItem(labels: string[], timeoutMs = 4500, inMenu = false): Promise<HTMLElement | null> {
@@ -146,6 +153,31 @@ async function moveConversationToProjectInner(projectName: string, options: Auto
     const created = await createProject(projectName, options);
     if (!created) {
       return false;
+    }
+  }
+
+  if (Date.now() < rateLimitedUntil) {
+    showToast("ChatGPT is rate limiting requests. Paused for a few minutes.");
+    return false;
+  }
+
+  // Preferred path: ChatGPT's own move request, verified by re-reading the chat.
+  const projectId = findExistingProject(projectName, discoverProjects(true))?.id;
+  const conversationId = conversationIdFromPath(location.pathname);
+  if (options.useDirectMove && !directUnavailable && projectId && conversationId) {
+    const direct = await moveConversationDirect(conversationId, projectId);
+    if (direct.status === "moved") {
+      return true;
+    }
+    if (direct.status === "rate-limited") {
+      rateLimitedUntil = Date.now() + 5 * 60 * 1000;
+      showToast("ChatGPT is rate limiting requests (429). Paused for 5 minutes.");
+      return false;
+    }
+    logger.warn(`Direct move unavailable (${direct.reason}); falling back to menu clicks`);
+    // 404/500 are per-chat; only a 403 (possible bot protection) turns the direct path off.
+    if (direct.reason.includes("403")) {
+      directUnavailable = true;
     }
   }
 

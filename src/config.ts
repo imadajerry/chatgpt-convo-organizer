@@ -160,6 +160,7 @@ export const DEFAULT_SETTINGS: OrganizerSettings = {
   titleOnlyClassification: false,
   autoScrollSidebar: false,
   autoCreateProjects: true,
+  useDirectMove: true,
   autoMoveThreshold: 0.85,
   approvalThreshold: 0.55,
   minMessages: 2,
