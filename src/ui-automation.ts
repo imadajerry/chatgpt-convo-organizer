@@ -8,9 +8,16 @@ export interface AutomationOptions {
 }
 
 async function selectMenuItem(labels: string[], timeoutMs = 4500, inMenu = false): Promise<HTMLElement | null> {
-  const item = await waitFor(() => findClickableByText(labels, inMenu), timeoutMs);
+  let item = await waitFor(() => findClickableByText(labels, inMenu), timeoutMs);
   if (!item) {
     return null;
+  }
+  // React re-renders heavily; re-query if the node went stale.
+  if (!item.isConnected) {
+    item = await waitFor(() => findClickableByText(labels, inMenu), 1500);
+    if (!item) {
+      return null;
+    }
   }
 
   if (isSubmenuTrigger(item)) {
@@ -150,7 +157,7 @@ export async function moveConversationToProject(projectName: string, options: Au
   await new Promise((resolve) => window.setTimeout(resolve, 600));
 
   const moveItem = await selectMenuItem(
-    ["move to project", "add to project", "move to", "move"],
+    ["move to project", "add to project", "move to"],
     6000,
     true
   );
