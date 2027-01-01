@@ -243,3 +243,52 @@ export async function moveConversationToProject(projectName: string, options: Au
   }
   return ok;
 }
+
+/**
+ * Non-destructive check of every UI step the mover depends on, so a ChatGPT
+ * redesign shows up as a clear "step N failed" instead of silent move failures.
+ * Opens the current chat's menu and submenu, then closes them; moves nothing.
+ */
+export async function runSelfTest(): Promise<string[]> {
+  const lines: string[] = [];
+  const pass = (msg: string) => lines.push(`✓ ${msg}`);
+  const fail = (msg: string) => lines.push(`✗ ${msg}`);
+
+  if (!/\/c\/[^/?#]+/.test(location.pathname)) {
+    return ["✗ Open a chat first (self-test uses the current chat's menu)."];
+  }
+  try {
+    const projects = discoverProjects(true);
+    projects.length > 0 ? pass(`Found ${projects.length} project(s) in the sidebar`) : fail("No projects found in the sidebar");
+
+    if (!(await openCurrentConversationMenu())) {
+      fail("Could not open the chat's ⋯ menu");
+      return lines;
+    }
+    pass("Opened the chat's ⋯ menu");
+    await new Promise((resolve) => window.setTimeout(resolve, 600));
+
+    const moveItem = await selectMenuItem(["move to project", "add to project", "move to"], 4000, true);
+    if (!moveItem) {
+      fail('Could not find the "Move to project" item');
+      return lines;
+    }
+    pass('Found "Move to project"');
+
+    const submenu = await waitFor(() => {
+      const menus = [...document.querySelectorAll<HTMLElement>("[data-radix-menu-content][role='menu']")];
+      return menus.length > 1 ? menus[menus.length - 1]! : null;
+    }, 3000);
+    if (!submenu) {
+      fail("The project submenu did not open");
+      return lines;
+    }
+    const entries = submenu.querySelectorAll("[role='menuitem'], [role='menuitemradio'], [role='option']").length;
+    pass(`Project submenu opened (${entries} entries)`);
+  } catch (error) {
+    fail(`Unexpected error: ${String(error)}`);
+  } finally {
+    closeOpenMenus();
+  }
+  return lines;
+}
