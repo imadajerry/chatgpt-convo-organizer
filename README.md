@@ -75,6 +75,13 @@ Chrome MV3 extension prototype that classifies ChatGPT conversations and moves t
 - Tune rules in the options page as JSON where keys are Project names and values are keyword arrays.
 - The UI automation relies on accessible labels and visible text fallbacks. It is intentionally conservative and logs failures instead of forcing brittle clicks.
 
+## Troubleshooting
+
+- After every `npm run build` (or `git pull`), click the reload icon on the extension in `chrome://extensions` **and** refresh the ChatGPT tab. The old content script stays active until you do both.
+- Nothing happens on ChatGPT: check the extension is enabled and that you are on `https://chatgpt.com/`. Turn on **Debug logs** and look for `[Project Organizer]` lines in DevTools.
+- Moves fail after a ChatGPT redesign: the move relies on ChatGPT's own menus (⋯ → Move to project). Report which step fails; warnings in the console name it.
+- Rules are plain JSON in the options page. Invalid JSON is not saved.
+
 ## Edge cases handled
 
 - Repeated DOM updates are debounced.
