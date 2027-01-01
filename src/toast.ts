@@ -5,6 +5,7 @@ export function showToast(message: string, durationMs = 12000): void {
   toast.id = "cpo-toast";
   toast.setAttribute("role", "status");
   toast.textContent = message;
+  toast.style.whiteSpace = "pre-line";
   Object.assign(toast.style, {
     position: "fixed", bottom: "20px", left: "50%", transform: "translateX(-50%)",
     maxWidth: "480px", padding: "10px 14px", borderRadius: "10px", zIndex: "2147483647",
