@@ -31,3 +31,20 @@ test("applies project aliases", () => {
   const r = classifyConversation(convo("recipe", ""), { ...settings, projectAliases: { Cooking: "Kitchen" } } as OrganizerSettings);
   assert.equal(r?.projectName, "Kitchen");
 });
+
+test("short keywords do not match inside other words", () => {
+  const s = { ...settings, rules: { ML: ["ml"], iOS: ["ios"] } } as unknown as OrganizerSettings;
+  assert.equal(classifyConversation(convo("HTML and a curious loop", ""), s), null);
+  assert.equal(classifyConversation(convo("my ML model", ""), s)?.projectName, "ML");
+});
+
+test("exclusion keywords (!) rule a project out", () => {
+  const s = { ...settings, rules: { Java: ["java", "!java script"] } } as unknown as OrganizerSettings;
+  assert.equal(classifyConversation(convo("java script question", ""), s), null);
+  assert.equal(classifyConversation(convo("java servlet", ""), s)?.projectName, "Java");
+});
+
+test("reason lists matched keywords", () => {
+  const r = classifyConversation(convo("typescript bug", ""), settings);
+  assert.match(r!.reason, /typescript/);
+});
