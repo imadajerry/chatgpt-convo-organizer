@@ -1,6 +1,7 @@
 import { clickElement, findClickableByText, findClickableInContainer, isSubmenuTrigger, normalizeText, openRadixSubmenu, setNativeValue, waitFor, hoverElement, keyboardSelectElement } from "./dom-utils";
 import { findExistingProject, discoverProjects } from "./project-manager";
 import { logger } from "./logger";
+import { showToast } from "./toast";
 
 export interface AutomationOptions {
   dryRun: boolean;
@@ -130,7 +131,7 @@ export async function createProject(projectName: string, options: AutomationOpti
   return Boolean(created);
 }
 
-export async function moveConversationToProject(projectName: string, options: AutomationOptions): Promise<boolean> {
+async function moveConversationToProjectInner(projectName: string, options: AutomationOptions): Promise<boolean> {
   if (options.dryRun) {
     logger.info(`Dry run: would move conversation to ${projectName}`);
     return true;
@@ -206,5 +207,39 @@ export async function moveConversationToProject(projectName: string, options: Au
   if (confirm) {
     clickElement(confirm);
   }
+
+  // Verify: after a successful selection Radix closes every open menu. If the
+  // menus are still open the click did not register, so report failure
+  // instead of silently claiming the move happened.
+  const closed = await waitFor(() => (document.querySelector("[data-radix-menu-content][role='menu']") ? null : true), 3000);
+  if (!closed) {
+    logger.warn(`Menu stayed open after selecting ${projectName}; move not confirmed`);
+    return false;
+  }
+
+  // Best-effort second check: after a move ChatGPT normally navigates to the
+  // chat's URL inside the project (/g/g-p-…/c/<id>). ChatGPT's markup is not a
+  // stable API, so a missing signal is logged but not treated as failure.
+  const landed = await waitFor(() => (/\/g\/g-p-[^/]+\/c\//.test(location.pathname) ? true : null), 5000);
+  if (!landed) {
+    logger.warn(`Selected ${projectName} and menus closed, but could not confirm the chat landed in the project`);
+  }
   return true;
+}
+
+function closeOpenMenus(): void {
+  for (let i = 0; i < 3 && document.querySelector("[data-radix-menu-content][role='menu']"); i += 1) {
+    document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
+  }
+}
+
+export async function moveConversationToProject(projectName: string, options: AutomationOptions): Promise<boolean> {
+  const ok = await moveConversationToProjectInner(projectName, options);
+  if (!ok && !options.dryRun) {
+    // Don't leave a half-open menu covering the page after a failed attempt.
+    closeOpenMenus();
+    // Manual fallback: tell the user exactly how to finish the move by hand.
+    showToast(`Couldn't move this chat automatically. Use ⋯ → Move to project → ${projectName}.`);
+  }
+  return ok;
 }
