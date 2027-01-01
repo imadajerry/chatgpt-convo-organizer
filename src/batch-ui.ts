@@ -11,6 +11,7 @@ export interface BatchUi {
   onStart(callback: () => void): void;
   onStop(callback: () => void): void;
   onReview(callback: () => void): void;
+  onSelfTest(callback: () => void): void;
   onToggleAutoScroll(callback: () => void): void;
   setAutoScrollEnabled(enabled: boolean): void;
 }
@@ -135,7 +136,12 @@ export function mountBatchUi(options: BatchUiOptions = {}): BatchUi {
   autoScroll.style.background = "rgba(127,127,127,0.18)";
   autoScroll.style.color = "inherit";
 
-  actions.append(start, stop, review, autoScroll);
+  const selfTest = makeButton("Self-test");
+  selfTest.title = "Check that the menu automation still works on this version of ChatGPT (moves nothing)";
+  selfTest.style.background = "rgba(127,127,127,0.18)";
+  selfTest.style.color = "inherit";
+
+  actions.append(start, stop, review, autoScroll, selfTest);
   root.append(header, status, results, actions);
   document.documentElement.append(root);
 
@@ -306,6 +312,9 @@ export function mountBatchUi(options: BatchUiOptions = {}): BatchUi {
     },
     onReview(callback) {
       review.addEventListener("click", callback);
+    },
+    onSelfTest(callback) {
+      selfTest.addEventListener("click", callback);
     },
     onToggleAutoScroll(callback) {
       autoScroll.addEventListener("click", callback);

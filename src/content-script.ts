@@ -19,7 +19,8 @@ import {
   saveSettings
 } from "./storage-manager";
 import { createEmptyBatchStats, getSidebarConversations, navigateToConversation } from "./sidebar-batch";
-import { createProject, moveConversationToProject } from "./ui-automation";
+import { createProject, moveConversationToProject, runSelfTest } from "./ui-automation";
+import { showToast } from "./toast";
 import type {
   BatchResult,
   BatchReviewSession,
@@ -533,6 +534,16 @@ async function boot(): Promise<void> {
       rejectMove: rejectReviewCandidate,
       approveProject: approveProjectSuggestion,
       rejectProject: rejectProjectSuggestion
+    });
+  });
+  batchUi.onSelfTest(() => {
+    if (batchRunning) {
+      return;
+    }
+    batchUi.setStatus("Running self-test…");
+    void runSelfTest().then((lines) => {
+      batchUi.setStatus(lines.join("\n"));
+      showToast(lines.join("\n"), 15000);
     });
   });
   batchUi.onToggleAutoScroll(() => {
