@@ -10,3 +10,11 @@ jobs:
       - run: npm ci
       - run: npm run build
       - run: npm test
+      - name: Upload installable extension
+        uses: actions/upload-artifact@v4
+        with:
+          name: chatgpt-project-organizer
+          path: |
+            manifest.json
+            options.html
+            dist/
