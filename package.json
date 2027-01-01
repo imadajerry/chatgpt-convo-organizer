@@ -6,7 +6,8 @@
   "type": "module",
   "scripts": {
     "build": "tsc -p tsconfig.json --noEmit && esbuild src/content-script.ts src/service-worker.ts src/settings.ts --bundle --format=esm --target=es2022 --outdir=dist",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "esbuild tests/*.test.ts --bundle --platform=node --format=esm --outdir=.test-dist --out-extension:.js=.mjs && node --test .test-dist/*.mjs"
   },
   "devDependencies": {
     "@types/chrome": "^0.0.326",
