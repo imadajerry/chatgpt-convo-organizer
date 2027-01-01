@@ -1,6 +1,7 @@
 import { clickElement, findClickableByText, findClickableInContainer, isSubmenuTrigger, normalizeText, openRadixSubmenu, setNativeValue, waitFor, hoverElement, keyboardSelectElement } from "./dom-utils";
 import { findExistingProject, discoverProjects } from "./project-manager";
 import { logger } from "./logger";
+import { showToast } from "./toast";
 
 export interface AutomationOptions {
   dryRun: boolean;
@@ -215,6 +216,14 @@ async function moveConversationToProjectInner(projectName: string, options: Auto
     logger.warn(`Menu stayed open after selecting ${projectName}; move not confirmed`);
     return false;
   }
+
+  // Best-effort second check: after a move ChatGPT normally navigates to the
+  // chat's URL inside the project (/g/g-p-…/c/<id>). ChatGPT's markup is not a
+  // stable API, so a missing signal is logged but not treated as failure.
+  const landed = await waitFor(() => (/\/g\/g-p-[^/]+\/c\//.test(location.pathname) ? true : null), 5000);
+  if (!landed) {
+    logger.warn(`Selected ${projectName} and menus closed, but could not confirm the chat landed in the project`);
+  }
   return true;
 }
 
@@ -229,6 +238,8 @@ export async function moveConversationToProject(projectName: string, options: Au
   if (!ok && !options.dryRun) {
     // Don't leave a half-open menu covering the page after a failed attempt.
     closeOpenMenus();
+    // Manual fallback: tell the user exactly how to finish the move by hand.
+    showToast(`Couldn't move this chat automatically. Use ⋯ → Move to project → ${projectName}.`);
   }
   return ok;
 }

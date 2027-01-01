@@ -158,16 +158,36 @@ export function clickElement(element: HTMLElement): void {
   element.click();
 }
 
-export async function waitFor<T>(operation: () => T | null, timeoutMs = 5000, intervalMs = 150): Promise<T | null> {
-  const startedAt = Date.now();
-  while (Date.now() - startedAt < timeoutMs) {
-    const result = operation();
-    if (result) {
-      return result;
-    }
-    await new Promise((resolve) => window.setTimeout(resolve, intervalMs));
-  }
-  return null;
+/**
+ * Resolve as soon as `operation` returns a truthy value. Re-checks on every DOM
+ * mutation (so React re-renders and portals are noticed immediately) with a
+ * slow interval as a safety net for non-DOM changes such as URL updates.
+ */
+export function waitFor<T>(operation: () => T | null, timeoutMs = 5000, intervalMs = 150): Promise<T | null> {
+  return new Promise((resolve) => {
+    let done = false;
+    let observer: MutationObserver | null = null;
+    let interval = 0;
+    let timeout = 0;
+    const finish = (value: T | null) => {
+      if (done) return;
+      done = true;
+      observer?.disconnect();
+      window.clearInterval(interval);
+      window.clearTimeout(timeout);
+      resolve(value);
+    };
+    const check = () => {
+      const result = operation();
+      if (result) finish(result);
+    };
+    check();
+    if (done) return;
+    observer = new MutationObserver(check);
+    observer.observe(document.documentElement, { childList: true, subtree: true, attributes: true });
+    interval = window.setInterval(check, intervalMs);
+    timeout = window.setTimeout(() => finish(null), timeoutMs);
+  });
 }
 
 export function isSubmenuTrigger(element: HTMLElement): boolean {
