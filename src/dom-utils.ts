@@ -187,6 +187,9 @@ export function findClickableInContainer(container: HTMLElement, labels: string[
  * submenu appeared (detected by `aria-expanded="true"` or a new `[role="menu"]`).
  */
 export async function openRadixSubmenu(trigger: HTMLElement): Promise<boolean> {
+  if (!trigger.isConnected) {
+    return false;
+  }
   const menuCountBefore = document.querySelectorAll("[data-radix-menu-content][role='menu']").length;
 
   function submenuAppeared(): boolean {
@@ -198,10 +201,16 @@ export async function openRadixSubmenu(trigger: HTMLElement): Promise<boolean> {
     return document.querySelectorAll("[data-radix-menu-content][role='menu']").length > menuCountBefore;
   }
 
+  // Strategy 0: Real keyboard event. Radix SubTrigger opens on ArrowRight via
+  // onKeyDown, which reads only event.key, so a native event works fine.
+  trigger.focus({ preventScroll: true });
+  trigger.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true, cancelable: true, key: "ArrowRight", code: "ArrowRight" }));
+  await new Promise((resolve) => window.setTimeout(resolve, 200));
+  if (submenuAppeared()) return true;
+
   // Strategy 1: Call React's onClick directly via __reactProps$.
   // Radix SubTrigger's onClick calls context.onOpenChange(true).
   const clickEvent = makeSyntheticPointerEvent(trigger, "click");
-  (clickEvent as Record<string, unknown>).defaultPrevented = false;
   callReactHandler(trigger, "onClick", clickEvent);
   await new Promise((resolve) => window.setTimeout(resolve, 150));
   if (submenuAppeared()) return true;
@@ -236,24 +245,15 @@ export async function openRadixSubmenu(trigger: HTMLElement): Promise<boolean> {
   return submenuAppeared();
 }
 
+/** Select a plain (non-submenu) menu item exactly once. */
 export function keyboardSelectElement(element: HTMLElement): void {
-  element.focus({ preventScroll: true });
-  
-  // Radix UI Submenus open on ArrowRight. Normal items trigger on Enter/Space.
-  const shared = { bubbles: true, cancelable: true };
-  
-  element.dispatchEvent(new KeyboardEvent("keydown", { ...shared, key: "ArrowRight", code: "ArrowRight" }));
-  element.dispatchEvent(new KeyboardEvent("keyup", { ...shared, key: "ArrowRight", code: "ArrowRight" }));
-  
-  element.dispatchEvent(new KeyboardEvent("keydown", { ...shared, key: "Enter", code: "Enter" }));
-  element.dispatchEvent(new KeyboardEvent("keyup", { ...shared, key: "Enter", code: "Enter" }));
-  
-  // Also try calling React onClick directly
-  const clickEvent = makeSyntheticPointerEvent(element, "click");
-  callReactHandler(element, "onClick", clickEvent);
-  
-  // Fallback native click just in case
-  element.click();
+  if (!element.isConnected) {
+    return;
+  }
+  // Radix items select on click (Enter/Space just call .click() internally),
+  // so one full pointer sequence is enough. Firing Enter + click too would
+  // select twice.
+  clickElement(element);
 }
 
 export function setNativeValue(element: HTMLInputElement | HTMLTextAreaElement, value: string): void {
